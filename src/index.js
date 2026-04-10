@@ -142,6 +142,23 @@ function findAnniversaries(employees, teamMap) {
     });
 }
 
+function daysUntil(isoDate) {
+  // Number of calendar days from today (UTC) to isoDate (inclusive end means 0 = last day today)
+  const target = Date.UTC(
+    parseInt(isoDate.slice(0, 4), 10),
+    parseInt(isoDate.slice(5, 7), 10) - 1,
+    parseInt(isoDate.slice(8, 10), 10),
+  );
+  const base = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
+  return Math.round((target - base) / 86_400_000);
+}
+
+function leaveCountdown(daysLeft) {
+  if (daysLeft === 0) return 'last day today';
+  if (daysLeft === 1) return 'back tomorrow';
+  return `back in ${daysLeft} days`;
+}
+
 function buildLeaveLines(leaves, employees, teamMap) {
   const employeeById = Object.fromEntries(employees.map((e) => [String(e.id), e]));
 
@@ -152,10 +169,32 @@ function buildLeaveLines(leaves, employees, teamMap) {
       : (leave.employee_full_name ?? `Employee #${leave.employee_id}`);
 
     const leaveType = leave.leave_type_name ?? 'Absence';
-    const returnDate = leave.finish_on ?? leave.end_date;
-    const returnStr = returnDate ? ` · returns on ${formatDateShort(returnDate)}` : '';
+    const startDate = leave.start_on ?? leave.start_date;
+    const endDate = leave.finish_on ?? leave.end_date;
 
-    return `• ${name} - ${leaveType}${returnStr}`;
+    // Date range
+    let rangeStr = '';
+    if (startDate && endDate) {
+      if (startDate === endDate) {
+        rangeStr = ` · ${formatDateShort(startDate)}`;
+      } else {
+        rangeStr = ` · ${formatDateShort(startDate)} – ${formatDateShort(endDate)}`;
+      }
+    }
+
+    // Countdown
+    let countdownStr = '';
+    if (endDate) {
+      const daysLeft = daysUntil(endDate);
+      if (startDate === endDate) {
+        // Single-day absence
+        countdownStr = ' · today only';
+      } else {
+        countdownStr = ` · ${leaveCountdown(daysLeft)}`;
+      }
+    }
+
+    return `• ${name} - ${leaveType}${rangeStr}${countdownStr}`;
   });
 }
 

@@ -25,7 +25,7 @@ Runs **automatically Monday–Friday at 7:00 AM Spain time** via GitHub Actions.
 1. Log in to Factorial as an administrator.
 2. Go to **Settings → Integrations → API Keys**.
 3. Click **New API Key**, give it a name (e.g. `factorial-slack`) and save.
-4. Copy the value — it is only shown once.
+4. Copy the value - it is only shown once.
 
 ### 2. Slack Incoming Webhook
 
