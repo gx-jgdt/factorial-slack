@@ -1,0 +1,29 @@
+name: Daily HR Digest → Slack
+
+on:
+  schedule:
+    # 7:00 AM Spain time (CET, UTC+1) = 06:00 UTC  ← winter schedule
+    # In summer (CEST, UTC+2) it will arrive at 08:00 Spain time → change to "0 5 * * 1-5"
+    - cron: '0 6 * * 1-5'
+  workflow_dispatch: # Allows manual execution from the Actions tab
+
+jobs:
+  notify:
+    name: Send daily HR digest to Slack
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Run notifier
+        env:
+          FACTORIAL_API_KEY: ${{ secrets.FACTORIAL_API_KEY }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: node src/index.js

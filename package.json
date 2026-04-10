@@ -1,0 +1,12 @@
+{
+  "name": "factorial-slack",
+  "version": "1.0.0",
+  "description": "Daily Slack notifications for vacations, birthdays and work anniversaries from Factorial HR",
+  "type": "module",
+  "scripts": {
+    "start": "node src/index.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
