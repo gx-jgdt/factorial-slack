@@ -2,9 +2,12 @@ name: Daily HR Digest → Slack
 
 on:
   schedule:
-    # 7:00 AM Spain time (CET, UTC+1) = 06:00 UTC  ← winter schedule
-    # In summer (CEST, UTC+2) it will arrive at 08:00 Spain time → change to "0 5 * * 1-5"
-    - cron: '0 6 * * 1-5'
+    # 9:00 AM Spain time (CET, UTC+1 in winter) = 07:00 UTC
+    # 9:00 AM Spain time (CEST, UTC+2 in summer) ≈ 07:00 UTC
+    - cron: '0 7 * * *'
+    # 12:00 PM Spain time (CET, UTC+1 in winter) = 10:00 UTC
+    # 12:00 PM Spain time (CEST, UTC+2 in summer) ≈ 10:00 UTC
+    - cron: '0 10 * * *'
   workflow_dispatch: # Allows manual execution from the Actions tab
 
 jobs:
