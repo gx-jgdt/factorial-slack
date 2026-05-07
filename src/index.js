@@ -18,6 +18,9 @@ const API_BASE = `https://api.factorialhr.com/api/${API_VERSION}/resources`;
 const API_KEY = process.env.FACTORIAL_API_KEY;
 const SLACK_WEBHOOK = process.env.SLACK_WEBHOOK_URL;
 
+// Leave type names treated as remote work (shown in a separate section, case-insensitive)
+const REMOTE_WORK_TYPES = ['teletrabajo', 'remote work', 'trabajo remoto'];
+
 if (!API_KEY) throw new Error('Missing env var: FACTORIAL_API_KEY');
 if (!SLACK_WEBHOOK) throw new Error('Missing env var: SLACK_WEBHOOK_URL');
 
@@ -129,6 +132,15 @@ function findBirthdays(employees, teamMap) {
     .map((e) => `• ${formatName(e, teamMap)} :tada:`);
 }
 
+function findNewHires(employees, teamMap) {
+  return employees
+    .filter((e) => {
+      const start = e.start_date ?? e.employment_start_date;
+      return start?.slice(0, 10) === todayISO;
+    })
+    .map((e) => `• ${formatName(e, teamMap)} :wave:`);
+}
+
 function findAnniversaries(employees, teamMap) {
   return employees
     .filter((e) => {
@@ -208,12 +220,12 @@ function divider() {
   return { type: 'divider' };
 }
 
-function buildSlackBlocks(leaveLines, birthdayLines, anniversaryLines) {
+function buildSlackBlocks(leaveLines, remoteLines, birthdayLines, anniversaryLines, newHireLines) {
   const blocks = [
     section(`📅 *Daily digest - ${formatDateHuman(today)}*`),
   ];
 
-  const hasAnything = leaveLines.length > 0 || birthdayLines.length > 0 || anniversaryLines.length > 0;
+  const hasAnything = leaveLines.length > 0 || remoteLines.length > 0 || birthdayLines.length > 0 || anniversaryLines.length > 0 || newHireLines.length > 0;
 
   if (!hasAnything) {
     blocks.push(divider());
@@ -221,25 +233,34 @@ function buildSlackBlocks(leaveLines, birthdayLines, anniversaryLines) {
     return blocks;
   }
 
-  // Absences (only if there are any)
   if (leaveLines.length > 0) {
     blocks.push(divider());
     blocks.push(section('🏖️ *Absences today:*'));
     blocks.push(section(leaveLines.join('\n')));
   }
 
-  // Birthdays (only if there are any)
+  if (remoteLines.length > 0) {
+    blocks.push(divider());
+    blocks.push(section('🏠 *Working remotely today:*'));
+    blocks.push(section(remoteLines.join('\n')));
+  }
+
   if (birthdayLines.length > 0) {
     blocks.push(divider());
     blocks.push(section('🎂 *Birthdays today:*'));
     blocks.push(section(birthdayLines.join('\n')));
   }
 
-  // Work anniversaries (only if there are any)
   if (anniversaryLines.length > 0) {
     blocks.push(divider());
     blocks.push(section('🎊 *Work anniversaries today:*'));
     blocks.push(section(anniversaryLines.join('\n')));
+  }
+
+  if (newHireLines.length > 0) {
+    blocks.push(divider());
+    blocks.push(section('🆕 *New joiners today:*'));
+    blocks.push(section(newHireLines.join('\n')));
   }
 
   return blocks;
@@ -269,15 +290,20 @@ async function main() {
     fetchTodayLeaves(),
   ]);
 
-  console.log(`  Employees: ${employees.length}, Teams: ${Object.keys(teamMap).length}, Leaves today: ${leaves.length}`);
+  const isRemote = (l) => REMOTE_WORK_TYPES.includes((l.leave_type_name ?? '').toLowerCase());
+  const remoteLeaves = leaves.filter(isRemote);
+  const absenceLeaves = leaves.filter((l) => !isRemote(l));
 
-  const leaveLines = buildLeaveLines(leaves, employees, teamMap);
+  console.log(`  Employees: ${employees.length}, Teams: ${Object.keys(teamMap).length}, Leaves today: ${leaves.length} (${remoteLeaves.length} remote, ${absenceLeaves.length} absent)`);
+  const leaveLines = buildLeaveLines(absenceLeaves, employees, teamMap);
+  const remoteLines = buildLeaveLines(remoteLeaves, employees, teamMap);
   const birthdayLines = findBirthdays(employees, teamMap);
   const anniversaryLines = findAnniversaries(employees, teamMap);
+  const newHireLines = findNewHires(employees, teamMap);
 
-  console.log(`  Birthdays: ${birthdayLines.length}, Anniversaries: ${anniversaryLines.length}`);
+  console.log(`  Birthdays: ${birthdayLines.length}, Anniversaries: ${anniversaryLines.length}, New hires: ${newHireLines.length}`);
 
-  const blocks = buildSlackBlocks(leaveLines, birthdayLines, anniversaryLines);
+  const blocks = buildSlackBlocks(leaveLines, remoteLines, birthdayLines, anniversaryLines, newHireLines);
   await postToSlack(blocks);
 
   console.log('  Message sent to Slack successfully.');
