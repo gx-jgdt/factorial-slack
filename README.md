@@ -60,7 +60,9 @@ To run it **manually** at any time:
 2. Select the **"Daily HR Digest → Slack"** workflow.
 3. Click **Run workflow → Run workflow**.
 
-> This posts to the real channel. To preview a message without sending it, use `--dry-run` (see [Local testing](#local-testing)).
+> This posts to the real channel. To check a run without posting anything, tick **Dry run** in the
+> dialog: the job fetches from Factorial with the real secrets and prints the Slack payload to the
+> log instead of sending it. cron-job.org sends no inputs, so its scheduled runs always post.
 
 ---
 

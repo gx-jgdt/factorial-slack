@@ -1,7 +1,12 @@
 name: Daily HR Digest → Slack
 
 on:
-  workflow_dispatch: # Triggered externally by cron-job.org
+  workflow_dispatch: # Triggered externally by cron-job.org, which sends no inputs
+    inputs:
+      dry_run:
+        description: 'Print the Slack payload to the log instead of posting it'
+        type: boolean
+        default: false
 
 jobs:
   notify:
@@ -24,4 +29,5 @@ jobs:
         env:
           FACTORIAL_API_KEY: ${{ secrets.FACTORIAL_API_KEY }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
-        run: node src/index.js
+        # dry_run is a typed boolean, so it can only expand to true or false here
+        run: node src/index.js ${{ inputs.dry_run && '--dry-run' || '' }}
