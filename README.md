@@ -121,7 +121,7 @@ If an employee has no known location, or the holidays endpoint is unavailable, t
 
 ## Factorial endpoints used
 
-All read-only, under `https://api.factorialhr.com/api/2026-04-01/resources`:
+All read-only, under `https://api.factorialhr.com/api/2026-07-01/resources`:
 
 | Endpoint | Purpose |
 |---|---|
@@ -134,5 +134,8 @@ All read-only, under `https://api.factorialhr.com/api/2026-04-01/resources`:
 
 ## API version
 
-The script uses Factorial API version `2026-04-01`.
-If Factorial releases a new version, update the `API_VERSION` constant in `src/index.js`.
+The script uses Factorial API version `2026-07-01` ("Bessel").
+
+Factorial ships a new version each quarter and supports each one for about a year. When a version is being retired it does not fail cleanly: it starts rejecting a *random share* of requests with HTTP `410`, and that share grows until the cut-off date. A run that fails with `410` while the next one succeeds is this, not an outage.
+
+To move to a newer version, update the `API_VERSION` constant in `src/index.js` and check the changelog for breaking changes. Every resource ID in this script is normalised with `String()` before it is used as a key, so the `2026-07-01` change from integer to string IDs needed no code change.

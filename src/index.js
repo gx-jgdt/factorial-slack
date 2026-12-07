@@ -11,9 +11,11 @@
  *   SLACK_WEBHOOK_URL   - Slack Incoming Webhook URL
  */
 
+import { pathToFileURL } from 'node:url';
+
 // ─── Config ──────────────────────────────────────────────────────────────────
 
-const API_VERSION = '2026-04-01';
+const API_VERSION = '2026-07-01';
 const API_BASE = `https://api.factorialhr.com/api/${API_VERSION}/resources`;
 const API_KEY = process.env.FACTORIAL_API_KEY;
 const SLACK_WEBHOOK = process.env.SLACK_WEBHOOK_URL;
@@ -155,14 +157,22 @@ async function fetchTodayLeaves() {
 
 // ─── Processing ───────────────────────────────────────────────────────────────
 
+// Names and leave types are editable in Factorial and land in a company-wide Slack
+// message, where <...> renders as a link and <!channel> pings everyone. These are the
+// three characters Slack requires escaping; & must go first or it double-escapes.
+export function mrkdwn(text) {
+  return String(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+}
+
 function getTeamName(employee, teamMap) {
   const teamId = employee.team_ids?.[0];
   if (!teamId) return null;
-  return teamMap[String(teamId)] ?? null;
+  const name = teamMap[String(teamId)];
+  return name ? mrkdwn(name) : null;
 }
 
 function formatName(employee, teamMap) {
-  const full = `${employee.first_name} ${employee.last_name}`;
+  const full = mrkdwn(`${employee.first_name} ${employee.last_name}`);
   const team = getTeamName(employee, teamMap);
   return team ? `${full} (${team})` : full;
 }
@@ -258,11 +268,11 @@ function buildLeaveEntries(leaves, employees, teamMap) {
 
   return leaves.map((leave) => {
     const employee = employeeById[String(leave.employee_id)];
-    const name = employee
+    const name = mrkdwn(employee
       ? `${employee.first_name} ${employee.last_name}`
-      : (leave.employee_full_name ?? `Employee #${leave.employee_id}`);
+      : (leave.employee_full_name ?? `Employee #${leave.employee_id}`));
 
-    const type = leave.leave_type_name ?? 'Absence';
+    const type = mrkdwn(leave.leave_type_name ?? 'Absence');
     const startDate = leave.start_on ?? leave.start_date;
     const endDate = leave.finish_on ?? leave.end_date;
 
@@ -452,7 +462,10 @@ async function main() {
   console.log('  Message sent to Slack successfully.');
 }
 
-main().catch((err) => {
-  console.error('[factorial-slack] Fatal error:', err.message);
-  process.exit(1);
-});
+// Only run when executed directly, so tests can import this file
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch((err) => {
+    console.error('[factorial-slack] Fatal error:', err.message);
+    process.exit(1);
+  });
+}
